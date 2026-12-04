@@ -32,19 +32,27 @@ except Exception as e:
     st.stop()
 
 # ==============================================================================
-# LEITURA DAS TABELAS MESTRE (Mantidas no GitHub por serem leitura simples)
+# LEITURA DAS TABELAS MESTRE (Funcionários no GitHub, EPIs no Supabase)
 # ==============================================================================
 URL_FUNCIONARIOS = f"https://raw.githubusercontent.com/{GITHUB_USER}/{GITHUB_REPO}/main/funcionarios.csv"
-URL_EPIS = f"https://raw.githubusercontent.com/{GITHUB_USER}/{GITHUB_REPO}/main/epis.csv"
 
 @st.cache_data(ttl=60)
 def buscar_dados_planilhas():
     try:
         df_f = pd.read_csv(URL_FUNCIONARIOS, dtype=str).dropna(how='all')
-        df_e = pd.read_csv(URL_EPIS, dtype=str).dropna(how='all')
-        return df_f, df_e
     except:
-        return pd.DataFrame(), pd.DataFrame()
+        df_f = pd.DataFrame()
+        
+    try:
+        res_epis = supabase.table("catalogo_epis").select("*").execute()
+        df_e = pd.DataFrame(res_epis.data)
+        if not df_e.empty:
+            # Mantém a ordem exata (0: nome, 1: ca, 2: dias_validade) que o resto do app já usa
+            df_e = df_e[['nome', 'ca', 'dias_validade', 'validade_ca']]
+    except:
+        df_e = pd.DataFrame()
+        
+    return df_f, df_e
 
 df_func, df_epis = buscar_dados_planilhas()
 
@@ -945,6 +953,7 @@ elif menu == "catalogo_epis":
                     }
                     try:
                         supabase.table("catalogo_epis").insert(novo_registro).execute()
+                        st.cache_data.clear() # <-- Adicione esta linha
                         st.success(f"Item '{nome_item}' cadastrado com sucesso!")
                         st.balloons()
                     except Exception as e:
@@ -966,6 +975,7 @@ elif menu == "catalogo_epis":
             if st.button("🗑️ Excluir Item Selecionado", type="primary"):
                 try:
                     supabase.table("catalogo_epis").delete().eq("nome", item_selecionado_excluir).execute()
+                    st.cache_data.clear() # <-- Adicione esta linha
                     st.success(f"Item '{item_selecionado_excluir}' removido com sucesso!")
                     st.rerun()
                 except Exception as e:
