@@ -231,6 +231,62 @@ validade de prova pericial trabalhista nos termos do Artigo 158 da CLT.
     return buffer
 
 # ==============================================================================
+# FUNÇÕES AUXILIARES: VERIFICAÇÃO E GERAÇÃO DO TERMO DE ACEITE NFC
+# ==============================================================================
+@st.cache_data(ttl=60)
+def verificar_termo_cadastrado(re_func):
+    try:
+        url_termo = f"https://api.github.com/repos/{GITHUB_USER}/{GITHUB_REPO}/contents/termos_aceite/termo_{re_func}.pdf"
+        req = requests.get(url_termo, headers={"Authorization": f"token {GITHUB_TOKEN}"}, timeout=5)
+        return req.status_code == 200
+    except:
+        return False
+
+def gerar_pdf_termo_aceite(re_func, nome_func):
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=50, leftMargin=50, topMargin=50, bottomMargin=50)
+    story = []
+    
+    styles = getSampleStyleSheet()
+    style_titulo = ParagraphStyle('TituloTermo', parent=styles['Heading1'], alignment=1, fontSize=13, spaceAfter=14)
+    style_subtitulo = ParagraphStyle('SubTermo', parent=styles['Heading2'], alignment=1, fontSize=11, spaceAfter=20)
+    style_corpo = ParagraphStyle('CorpoTermo', parent=styles['Normal'], fontSize=10, leading=16, alignment=4, spaceAfter=14)
+    style_assinatura = ParagraphStyle('AssTermo', parent=styles['Normal'], alignment=1, fontSize=10, leading=14)
+    
+    story.append(Paragraph("<b>SEMASA - SERVIÇO MUNICIPAL DE SANEAMENTO AMBIENTAL</b>", style_titulo))
+    story.append(Paragraph("<b>TERMO DE ACEITE DE ASSINATURA ELETRÔNICA VIA CRACHÁ NFC</b>", style_subtitulo))
+    story.append(Spacer(1, 10))
+    
+    texto_principal = f"""
+    Eu, <b>{nome_func}</b>, portador(a) do Registro de Empregado (RE) nº <b>{re_func}</b>, declaro para os devidos fins 
+    legais e trabalhistas estar ciente e de pleno acordo com a utilização do meu crachá funcional com tecnologia NFC 
+    (código UID único e intransferível) como meio de assinatura eletrônica avançada para confirmação de recebimento 
+    de Equipamentos de Proteção Individual (EPIs) e uniformes fornecidos pelo SEMASA.
+    """
+    story.append(Paragraph(texto_principal, style_corpo))
+    
+    texto_compromisso = """
+    Reconheço que a aproximação física do meu crachá no leitor corporativo no ato da entrega possui plena validade 
+    jurídica e probatória, nos termos da NR-6 e do Artigo 158 da CLT, substituindo a assinatura manuscrita na ficha 
+    de controle. Comprometo-me ainda a zelar pela guarda do meu crachá, não emprestá-lo a terceiros e comunicar 
+    imediatamente o setor responsável em caso de perda, roubo ou extravio.
+    """
+    story.append(Paragraph(texto_compromisso, style_corpo))
+    story.append(Spacer(1, 25))
+    
+    data_atual = datetime.now().strftime("%d/%m/%Y")
+    story.append(Paragraph(f"Santo André, {data_atual}.", style_corpo))
+    story.append(Spacer(1, 45))
+    
+    story.append(Paragraph("____________________________________________________________", style_assinatura))
+    story.append(Paragraph(f"<b>{nome_func}</b>", style_assinatura))
+    story.append(Paragraph(f"RE: {re_func}", style_assinatura))
+    
+    doc.build(story)
+    buffer.seek(0)
+    return buffer
+
+# ==============================================================================
 # MENU LATERAL INTERATIVO
 # ==============================================================================
 st.sidebar.markdown("## Navegação")
@@ -283,7 +339,19 @@ if menu == "lancar_epi":
                     st.error("RE não localizado.")
                 elif re_digitado and nome_funcionario: 
                     st.info(f"👤 Colaborador: {nome_funcionario}")
-                
+                    
+ # ====== VERIFICAÇÃO DE TERMO DE ACEITE NFC ======
+        if re_digitado and re_digitado != "0000" and nome_funcionario:
+            if not verificar_termo_cadastrado(re_digitado):
+                st.warning(f"⚠️ **Atenção:** O colaborador **{nome_funcionario}** (RE: {re_digitado}) ainda não possui Termo de Aceite NFC cadastrado no sistema.")
+                pdf_termo_pronto = gerar_pdf_termo_aceite(re_digitado, nome_funcionario)
+                st.download_button(
+                    label="🖨️ Baixar Termo de Aceite Preenchido (PDF para Impressão)",
+                    data=pdf_termo_pronto,
+                    file_name=f"Termo_Aceite_NFC_{re_digitado}_{nome_funcionario.replace(' ', '_')}.pdf",
+                    mime="application/pdf",
+                    key=f"btn_termo_lancar_{re_digitado}"
+                )               
         st.markdown("---")
         st.markdown("#### 🔒 Autenticação e Validação")
         
