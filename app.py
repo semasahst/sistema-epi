@@ -242,50 +242,160 @@ def verificar_termo_cadastrado(re_func):
     except:
         return False
 
-def gerar_pdf_termo_aceite(re_func, nome_func):
+def gerar_pdf_termo_aceite(re_func, nome_func, cargo_func="Não Informado"):
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=50, leftMargin=50, topMargin=50, bottomMargin=50)
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        rightMargin=40,
+        leftMargin=40,
+        topMargin=36,
+        bottomMargin=36
+    )
     story = []
     
     styles = getSampleStyleSheet()
-    style_titulo = ParagraphStyle('TituloTermo', parent=styles['Heading1'], alignment=1, fontSize=13, spaceAfter=14)
-    style_subtitulo = ParagraphStyle('SubTermo', parent=styles['Heading2'], alignment=1, fontSize=11, spaceAfter=20)
-    style_corpo = ParagraphStyle('CorpoTermo', parent=styles['Normal'], fontSize=10, leading=16, alignment=4, spaceAfter=14)
-    style_assinatura = ParagraphStyle('AssTermo', parent=styles['Normal'], alignment=1, fontSize=10, leading=14)
-    
-    story.append(Paragraph("<b>SEMASA - SERVIÇO MUNICIPAL DE SANEAMENTO AMBIENTAL</b>", style_titulo))
-    story.append(Paragraph("<b>TERMO DE ACEITE DE ASSINATURA ELETRÔNICA VIA CRACHÁ NFC</b>", style_subtitulo))
-    story.append(Spacer(1, 10))
-    
-    texto_principal = f"""
-    Eu, <b>{nome_func}</b>, portador(a) do Registro de Empregado (RE) nº <b>{re_func}</b>, declaro para os devidos fins 
-    legais e trabalhistas estar ciente e de pleno acordo com a utilização do meu crachá funcional com tecnologia NFC 
-    (código UID único e intransferível) como meio de assinatura eletrônica avançada para confirmação de recebimento 
-    de Equipamentos de Proteção Individual (EPIs) e uniformes fornecidos pelo SEMASA.
-    """
-    story.append(Paragraph(texto_principal, style_corpo))
-    
-    texto_compromisso = """
-    Reconheço que a aproximação física do meu crachá no leitor corporativo no ato da entrega possui plena validade 
-    jurídica e probatória, nos termos da NR-6 e do Artigo 158 da CLT, substituindo a assinatura manuscrita na ficha 
-    de controle. Comprometo-me ainda a zelar pela guarda do meu crachá, não emprestá-lo a terceiros e comunicar 
-    imediatamente o setor responsável em caso de perda, roubo ou extravio.
-    """
-    story.append(Paragraph(texto_compromisso, style_corpo))
-    story.append(Spacer(1, 25))
-    
-    data_atual = datetime.now().strftime("%d/%m/%Y")
-    story.append(Paragraph(f"Santo André, {data_atual}.", style_corpo))
-    story.append(Spacer(1, 45))
-    
-    story.append(Paragraph("____________________________________________________________", style_assinatura))
-    story.append(Paragraph(f"<b>{nome_func}</b>", style_assinatura))
-    story.append(Paragraph(f"RE: {re_func}", style_assinatura))
-    
+    style_titulo = ParagraphStyle(
+        'TituloTermo', parent=styles['Heading1'], alignment=1,
+        fontSize=13, leading=16, spaceAfter=4, textColor=colors.HexColor('#1F4E79')
+    )
+    style_subtitulo = ParagraphStyle(
+        'SubTermo', parent=styles['Normal'], alignment=1,
+        fontSize=9.5, leading=12, spaceAfter=12, textColor=colors.HexColor('#333333')
+    )
+    style_secao = ParagraphStyle(
+        'SecaoTermo', parent=styles['Heading2'],
+        fontSize=9.5, leading=12, spaceBefore=8, spaceAfter=3,
+        textColor=colors.HexColor('#1F4E79')
+    )
+    style_corpo = ParagraphStyle(
+        'CorpoTermo', parent=styles['Normal'],
+        fontSize=8.8, leading=12, alignment=4, spaceAfter=4
+    )
+    style_bullet = ParagraphStyle(
+        'BulletTermo', parent=styles['Normal'],
+        fontSize=8.8, leading=12, alignment=4, leftIndent=14, firstLineIndent=-8, spaceAfter=2
+    )
+    style_tabela_label = ParagraphStyle(
+        'TabLabel', parent=styles['Normal'], fontSize=8.5, leading=11, fontName='Helvetica-Bold'
+    )
+    style_tabela_valor = ParagraphStyle(
+        'TabValor', parent=styles['Normal'], fontSize=8.5, leading=11
+    )
+    style_campos = ParagraphStyle(
+        'CamposTermo', parent=styles['Normal'], fontSize=9.2, leading=14
+    )
+    style_assinatura = ParagraphStyle(
+        'AssTermo', parent=styles['Normal'], alignment=1, fontSize=9.2, leading=13
+    )
+
+    # Cabeçalho
+    story.append(Paragraph("<b>TERMO DE CIÊNCIA E CONCORDÂNCIA</b>", style_titulo))
+    story.append(Paragraph(
+        "<b>Assinatura Eletrônica da Ficha de Entrega de EPI por Aproximação de Crachá com Tecnologia NFC</b>",
+        style_subtitulo
+    ))
+
+    # Tabela de informações do documento
+    dados_cabecalho = [
+        [Paragraph("Área Responsável", style_tabela_label),
+         Paragraph("Higiene e Segurança do Trabalho (HST)", style_tabela_valor)],
+        [Paragraph("Objeto", style_tabela_label),
+         Paragraph("Substituição de ficha de EPI em papel pela ficha digital, com confirmação de recebimento via aproximação de crachá NFC", style_tabela_valor)],
+        [Paragraph("Base Normativa", style_tabela_label),
+         Paragraph("NR-06, NR-01, MP nº 2.200-2/2001, Lei 14.063/2020, LGPD (Lei 13.709/2018)", style_tabela_valor)]
+    ]
+    tabela_cab = Table(dados_cabecalho, colWidths=[115, 417])
+    tabela_cab.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#EDF2F7')),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#A0AEC0')),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('LEFTPADDING', (0, 0), (-1, -1), 6),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+    ]))
+    story.append(tabela_cab)
+    story.append(Spacer(1, 6))
+
+    # Seção 1
+    story.append(Paragraph("<b>1. O que está mudando</b>", style_secao))
+    story.append(Paragraph(
+        "A partir da data de implantação informada pela empresa, a ficha de Entrega de Equipamento de Proteção Individual (EPI) "
+        "deixa de ser preenchida e assinada em papel e passa a ser gerada e controlada por sistema eletrônico interno. "
+        "A confirmação de recebimento do EPI passará a ocorrer no momento em que o(a) colaborador(a) aproximar o seu crachá funcional, "
+        "dotado de tecnologia NFC, do leitor instalado para essa finalidade.",
+        style_corpo
+    ))
+
+    # Seção 2
+    story.append(Paragraph("<b>2. O que a aproximação do crachá representa</b>", style_secao))
+    story.append(Paragraph(
+        "A aproximação do crachá ao leitor, no momento da entrega do equipamento, substitui a assinatura manual na ficha de papel "
+        "e produz o mesmo efeito: confirma, para todos os fins, que o(a) colaborador(a) recebeu o EPI ali registrado "
+        "(equipamento, Certificado de Aprovação, data e hora). O sistema fica com o registro eletrônico dessa confirmação, "
+        "disponível para consulta e para eventual fiscalização.",
+        style_corpo
+    ))
+
+    # Seção 3
+    story.append(Paragraph("<b>3. Responsabilidades do colaborador quanto ao crachá</b>", style_secao))
+    responsabilidades = [
+        "Utilizar exclusivamente o seu próprio crachá para confirmar o recebimento de EPI — o registro gerado é sempre atribuído ao titular do crachá lido pelo sistema.",
+        "Não emprestar, ceder ou permitir que terceiros utilizem o seu crachá para essa finalidade.",
+        "Comunicar imediatamente ao setor responsável (SESMT / Recursos Humanos) em caso de perda, furto, roubo ou dano ao crachá, para bloqueio e emissão de nova via.",
+        "Verificar, ao aproximar o crachá, se o equipamento e os dados exibidos no leitor/sistema correspondem ao EPI efetivamente recebido."
+    ]
+    for item in responsabilidades:
+        story.append(Paragraph(f"• {item}", style_bullet))
+
+    # Seção 4
+    story.append(Paragraph("<b>4. Tratamento de dados pessoais (LGPD)</b>", style_secao))
+    story.append(Paragraph(
+        "Os dados de identificação do colaborador e o identificador do crachá são tratados exclusivamente para o cumprimento "
+        "da obrigação legal de registro de entrega de EPI, prevista na NR-06, e para as finalidades de gestão de Segurança e Saúde "
+        "no Trabalho, nos termos da Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018).",
+        style_corpo
+    ))
+
+    # Seção 5
+    story.append(Paragraph("<b>5. Declaração de ciência</b>", style_secao))
+    story.append(Paragraph(
+        "Declaro, para os devidos fins, que fui informado(a) sobre a implantação do sistema eletrônico de gestão de EPI e sobre "
+        "a substituição da assinatura manual na ficha de papel pela confirmação de recebimento por aproximação do meu crachá funcional "
+        "(tecnologia NFC), estando ciente do funcionamento do processo e das responsabilidades descritas neste termo.",
+        style_corpo
+    ))
+
+    story.append(Spacer(1, 14))
+
+    # Campos preenchidos automaticamente (Nome, Cargo, RE e Data)
+    data_atual = datetime.now().strftime("%d / %m / %Y")
+    dados_colab = [
+        [Paragraph(f"<b>Nome:</b> {nome_func}", style_campos),
+         Paragraph(f"<b>Cargo:</b> {cargo_func}", style_campos)],
+        [Paragraph(f"<b>RE:</b> {re_func}", style_campos),
+         Paragraph(f"<b>Data:</b> {data_atual}", style_campos)]
+    ]
+    tabela_colab = Table(dados_colab, colWidths=[312, 220])
+    tabela_colab.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E0')),
+        ('LEFTPADDING', (0, 0), (-1, -1), 2),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 2),
+    ]))
+    story.append(tabela_colab)
+
+    story.append(Spacer(1, 36))
+
+    # Linha de assinatura
+    story.append(Paragraph("_______________________________________________________", style_assinatura))
+    story.append(Paragraph("Assinatura do(a) colaborador(a)", style_assinatura))
+
     doc.build(story)
     buffer.seek(0)
     return buffer
-
 # ==============================================================================
 # MENU LATERAL INTERATIVO
 # ==============================================================================
